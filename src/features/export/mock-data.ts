@@ -7,7 +7,7 @@ export const EXPORT_HISTORY: ExportRecord[] = [
     fileName: "OrthoFix_Cortical_Bone_Screw_IFU_v1.0.pdf",
     createdAt: "2026-10-03T17:20:00+05:30",
     durationMs: 1900,
-    options: { coverPage: true, symbolGlossary: true, watermark: true },
+    options: { coverPage: true, symbolGlossary: true, watermark: true, language: "en" },
   },
   {
     id: "exp-02",
@@ -15,7 +15,7 @@ export const EXPORT_HISTORY: ExportRecord[] = [
     fileName: "OrthoFix_Cortical_Bone_Screw_IFU_v1.0_review.pdf",
     createdAt: "2026-10-02T11:45:00+05:30",
     durationMs: 2300,
-    options: { coverPage: false, symbolGlossary: true, watermark: true },
+    options: { coverPage: false, symbolGlossary: true, watermark: true, language: "en" },
   },
   {
     id: "exp-01",
@@ -23,7 +23,7 @@ export const EXPORT_HISTORY: ExportRecord[] = [
     fileName: "OrthoFix_IFU_first_draft.pdf",
     createdAt: "2026-09-29T15:05:00+05:30",
     durationMs: 2600,
-    options: { coverPage: false, symbolGlossary: false, watermark: true },
+    options: { coverPage: false, symbolGlossary: false, watermark: true, language: "en" },
   },
 ];
 
