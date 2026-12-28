@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { Eye } from "lucide-react";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import { DisclaimerFooter } from "@/components/shared/DisclaimerFooter";
 
@@ -14,6 +14,8 @@ import { PrintLayout } from "./PrintLayout";
 interface PreviewPresentationProps {
   documentId: string;
   mode: PreviewMode;
+  /** Extra toolbar actions for read-only view mode (e.g. "New version"). */
+  viewActions: ReactNode;
   meta: PreviewMeta;
   pages: PreviewPage[];
   viewMode: PreviewViewMode;
@@ -28,11 +30,12 @@ interface PreviewPresentationProps {
   onResetZoom: () => void;
 }
 
-export const PreviewPresentation = ({ documentId, mode, meta, pages, viewMode, onViewModeChange, containerRef, activePage, zoom, ...zoomControls }: PreviewPresentationProps) => (
+export const PreviewPresentation = ({ documentId, mode, viewActions, meta, pages, viewMode, onViewModeChange, containerRef, activePage, zoom, ...zoomControls }: PreviewPresentationProps) => (
   <div className="flex flex-1 flex-col">
     <PreviewToolbar
       documentId={documentId}
       mode={mode}
+      viewActions={viewActions}
       viewMode={viewMode}
       onViewModeChange={onViewModeChange}
       activePage={activePage}

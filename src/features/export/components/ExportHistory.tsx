@@ -11,7 +11,7 @@ import type { ExportRecord } from "../types";
 
 interface ExportHistoryProps {
   history: ExportRecord[];
-  onDownload: (fileName: string) => void;
+  onDownload: (exportId: string) => void;
 }
 
 const OptionChip = ({ active, label }: { active: boolean; label: string }) =>
@@ -28,6 +28,7 @@ export const ExportHistory = ({ history, onDownload }: ExportHistoryProps) => (
       <h2 id="export-history-title" className="font-semibold">Export history</h2>
       <span className="text-xs text-muted-foreground">Last 10 exports</span>
     </div>
+    {history.length === 0 && <p className="text-sm text-muted-foreground">No exports yet. PDFs you generate will appear here.</p>}
     <ul className="flex flex-col divide-y">
       <AnimatePresence initial={false}>
         {history.map((record) => (
@@ -51,8 +52,9 @@ export const ExportHistory = ({ history, onDownload }: ExportHistoryProps) => (
                 <OptionChip active={record.options.coverPage} label="Cover" />
                 <OptionChip active={record.options.symbolGlossary} label="Glossary" />
                 <OptionChip active={record.options.watermark} label="Watermark" />
+                <OptionChip active={record.options.language === "hi"} label="Hindi" />
               </div>
-              <Button variant="ghost" size="sm" onClick={() => onDownload(record.fileName)} aria-label={`Download ${record.fileName}`}>
+              <Button variant="ghost" size="sm" onClick={() => onDownload(record.id)} aria-label={`Download ${record.fileName}`}>
                 <Download /> <span className="max-sm:sr-only">Re-download</span>
               </Button>
             </div>

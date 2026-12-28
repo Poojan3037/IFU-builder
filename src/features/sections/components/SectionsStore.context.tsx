@@ -4,22 +4,33 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 
 import type { SectionKey } from "@/features/ifu-wizard/types";
 
+import { type Procedure, type ProcedureUpdate, withEditableDefaults } from "../procedures";
 import type { StructuredValues } from "../schema";
 
 type FieldMap = Partial<Record<SectionKey, Record<string, string>>>;
+type ProcedureMap = Partial<Record<SectionKey, Record<string, Procedure[]>>>;
 type CompleteMap = Partial<Record<SectionKey, boolean>>;
 
 export interface SectionsStoreInitial {
   fields: FieldMap;
+  procedures: ProcedureMap;
   completeKeys: SectionKey[];
+  /** Sections whose Steps were converted from older text and await review. */
+  reviewKeys: SectionKey[];
   structured: StructuredValues;
 }
 
 interface SectionsStore {
   fields: FieldMap;
+  procedures: ProcedureMap;
   complete: CompleteMap;
+  needsReview: CompleteMap;
   structured: StructuredValues;
   setField: (section: SectionKey, field: string, value: string) => void;
+  updateProcedures: (section: SectionKey, field: string, update: ProcedureUpdate) => void;
+  /** Pictures still uploading; leaving or completing a section waits for them. */
+  pendingUploads: number;
+  trackUpload: (change: 1 | -1) => void;
   setComplete: (section: SectionKey, value: boolean) => void;
   setStructured: (patch: Partial<StructuredValues>) => void;
 }
@@ -40,14 +51,30 @@ export const SectionsStoreProvider = ({ initial, children }: SectionsStoreProvid
   const [complete, setCompleteMap] = useState<CompleteMap>(() =>
     Object.fromEntries(initial.completeKeys.map((key) => [key, true])),
   );
+  const [procedures, setProcedureMap] = useState<ProcedureMap>(initial.procedures);
+  const [pendingUploads, setPendingUploads] = useState(0);
+  const [needsReview, setNeedsReview] = useState<CompleteMap>(() => Object.fromEntries(initial.reviewKeys.map((key) => [key, true])));
   const [structured, setStructuredState] = useState<StructuredValues>(initial.structured);
 
   const value: SectionsStore = {
     fields,
+    procedures,
     complete,
+    needsReview,
     structured,
     setField: (section, field, next) => setFields((prev) => ({ ...prev, [section]: { ...prev[section], [field]: next } })),
-    setComplete: (section, next) => setCompleteMap((prev) => ({ ...prev, [section]: next })),
+    updateProcedures: (section, field, update) =>
+      setProcedureMap((prev) => ({
+        ...prev,
+        [section]: { ...prev[section], [field]: update(withEditableDefaults(field, prev[section]?.[field])) },
+      })),
+    pendingUploads,
+    trackUpload: (change) => setPendingUploads((count) => count + change),
+    setComplete: (section, next) => {
+      setCompleteMap((prev) => ({ ...prev, [section]: next }));
+      // Marking a section complete is the author's confirmation that converted Steps are right.
+      if (next) setNeedsReview((prev) => ({ ...prev, [section]: false }));
+    },
     setStructured: (patch) => setStructuredState((prev) => ({ ...prev, ...patch })),
   };
 

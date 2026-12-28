@@ -5,14 +5,12 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { exportOptionsSchema, type ExportOptionsInput } from "../schema";
 import type { DeviceSymbol, ExportRecord } from "../types";
-import { notifyDownload, useExportHistory, useFakeGeneration } from "./Export.hooks";
+import { startDownload, useExportHistory, usePdfGeneration } from "./Export.hooks";
 import { ExportPresentation } from "./Export.presentation";
 
 interface ExportContainerProps {
   documentId: string;
-  version: string;
   defaultFileName: string;
-  emailVerified: boolean;
   contentPageCount: number;
   symbols: DeviceSymbol[];
   initialHistory: ExportRecord[];
@@ -20,9 +18,7 @@ interface ExportContainerProps {
 
 export const ExportContainer = ({
   documentId,
-  version,
   defaultFileName,
-  emailVerified,
   contentPageCount,
   symbols,
   initialHistory,
@@ -34,18 +30,20 @@ export const ExportContainer = ({
       language: "en",
       coverPage: false,
       symbolGlossary: true,
-      // Forced on while the email is unverified (FR-EXP-05).
-      watermark: !emailVerified,
+      watermark: false,
     },
   });
-  const [coverPage, symbolGlossary, watermark] = useWatch({ control: form.control, name: ["coverPage", "symbolGlossary", "watermark"] });
-  const toggles = { coverPage, symbolGlossary, watermark: emailVerified ? watermark : true };
+  const [coverPage, symbolGlossary, watermark, language] = useWatch({
+    control: form.control,
+    name: ["coverPage", "symbolGlossary", "watermark", "language"],
+  });
+  const toggles = { coverPage, symbolGlossary, watermark };
 
   const { history, add } = useExportHistory(initialHistory);
-  const { state, generate, reset } = useFakeGeneration(add);
+  const { state, generate, reset } = usePdfGeneration(documentId, add);
 
   const onSubmit = form.handleSubmit((values) => {
-    void generate(values.fileName, version, { ...toggles });
+    void generate({ ...values, watermark: toggles.watermark });
   });
 
   return (
@@ -53,12 +51,12 @@ export const ExportContainer = ({
       documentId={documentId}
       form={form}
       onSubmit={onSubmit}
-      emailVerified={emailVerified}
       toggles={toggles}
+      language={language}
       contentPageCount={contentPageCount}
       symbols={symbols}
       generation={state}
-      onDownload={notifyDownload}
+      onDownload={startDownload}
       onGenerateAgain={reset}
       history={history}
     />

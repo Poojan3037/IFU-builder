@@ -6,6 +6,7 @@ import type { AutosaveState } from "@/features/ifu-wizard/components/AutosaveSta
 import type { SectionKey } from "@/features/ifu-wizard/types";
 
 import { saveSectionAction } from "../actions";
+import type { Procedure } from "../procedures";
 import type { StructuredValues } from "../schema";
 
 export const SECTION_AUTOSAVE_DELAY_MS = 2000;
@@ -14,6 +15,7 @@ interface UseSectionAutosaveOptions {
   documentId: string;
   sectionKey: SectionKey;
   fields: Record<string, string>;
+  procedures: Record<string, Procedure[]>;
   structured: StructuredValues;
 }
 
@@ -21,15 +23,15 @@ interface UseSectionAutosaveOptions {
  * FR-S3-08: saves 2 s after the last edit and on demand (blur, navigation, unmount).
  * Saves are chained so they never overlap, and each one sends the latest values rather than a stale snapshot.
  */
-export const useSectionAutosave = ({ documentId, sectionKey, fields, structured }: UseSectionAutosaveOptions) => {
+export const useSectionAutosave = ({ documentId, sectionKey, fields, procedures, structured }: UseSectionAutosaveOptions) => {
   const [state, setState] = useState<AutosaveState>("idle");
-  const latest = useRef({ documentId, sectionKey, fields, structured });
+  const latest = useRef({ documentId, sectionKey, fields, procedures, structured });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const dirty = useRef(false);
   const chain = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
-    latest.current = { documentId, sectionKey, fields, structured };
+    latest.current = { documentId, sectionKey, fields, procedures, structured };
   });
 
   const flush = (): Promise<void> => {

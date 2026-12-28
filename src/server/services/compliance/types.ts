@@ -1,4 +1,5 @@
 import type { LicenceType, ManufacturerType, DeviceProfile, SectionKey } from "@/features/ifu-wizard/types";
+import type { Procedure } from "@/features/sections/procedures";
 import type { StructuredValues } from "@/features/sections/schema";
 
 export type Severity = "BLOCKING" | "ADVISORY";
@@ -7,6 +8,8 @@ export interface SectionSnapshot {
   isComplete: boolean;
   /** Plain-text field values (markup stripped), keyed by catalogue field key. */
   fields: Record<string, string>;
+  /** Steps per procedure field. Absent for a Released Version's legacy text, which has none. */
+  procedures: Record<string, Procedure[]>;
 }
 
 /** Everything a rule may look at: a pure, serialisable view of the document (REQUIREMENTS §8.1). */
@@ -39,7 +42,8 @@ export interface ComplianceRule {
   /** true = pass */
   check: (doc: IfuDocumentSnapshot) => boolean;
   title: string;
-  message: string;
+  /** A function when the message names the Steps concerned. */
+  message: string | ((doc: IfuDocumentSnapshot) => string);
   sectionKey: SectionKey;
   fieldKey?: string;
   /** e.g. "MDR 2017, Rule 44 [verify]" */

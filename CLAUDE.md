@@ -102,3 +102,13 @@ missed even before the skill loads:
 
 - `explore-codebase` — read-only codebase research, keeps main session context clean.
 - `security-reviewer` — isolated review of auth/Server Action security after a feature is built.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live as local markdown files under `.scratch/<feature-slug>/`. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.

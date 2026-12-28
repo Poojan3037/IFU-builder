@@ -26,7 +26,7 @@ export const runCompliance = (snapshot: IfuDocumentSnapshot, rules: ComplianceRu
       sectionKey: rule.sectionKey,
       fieldKey: rule.fieldKey,
       title: rule.title,
-      message: rule.message,
+      message: typeof rule.message === "function" ? rule.message(snapshot) : rule.message,
       reference: rule.reference,
     });
   }

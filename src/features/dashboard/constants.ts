@@ -1,3 +1,5 @@
+import type { MessageKey } from "@/lib/i18n";
+
 import type { RiskFilter, StatusFilter } from "./types";
 
 export const PAGE_SIZE = 20;
@@ -19,7 +21,7 @@ export const RISK_FILTER_OPTIONS: { value: RiskFilter; label: string }[] = [
 ];
 
 export const EMPTY_STATE_STEPS = [
-  { title: "Describe your device", description: "Name, manufacturer and licence details." },
-  { title: "Classify it", description: "Category and risk class decide which sections apply." },
-  { title: "Write, check, export", description: "Guided sections, automatic checks, A4 PDF." },
-] as const;
+  { title: "dashboard.steps.describe", description: "dashboard.steps.describeHint" },
+  { title: "dashboard.steps.classify", description: "dashboard.steps.classifyHint" },
+  { title: "dashboard.steps.write", description: "dashboard.steps.writeHint" },
+] as const satisfies { title: MessageKey; description: MessageKey }[];

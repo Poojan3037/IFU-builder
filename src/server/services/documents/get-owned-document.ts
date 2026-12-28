@@ -10,6 +10,9 @@ export class DocumentNotFoundError extends Error {
   }
 }
 
+/** WF-05: an exported (COMPLETED) version is immutable; edits need a new version first. */
+export const LOCKED_MESSAGE = "This version has been exported and is locked. Start a new version to make changes.";
+
 /** Missing, soft-deleted and foreign documents are indistinguishable: all throw not-found. */
 export const getOwnedDocumentOrThrow = async <S extends Prisma.IfuDocumentSelect | undefined = undefined>(
   documentId: string,

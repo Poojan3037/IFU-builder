@@ -56,6 +56,7 @@ export const listDocuments = async (ownerId: string, filters: DocumentFilters): 
       riskClass: true,
       status: true,
       lastStep: true,
+      version: true,
       updatedAt: true,
     },
   });

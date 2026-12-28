@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { signOutAction } from "@/features/auth/actions";
+import { useT } from "@/lib/i18n/client";
 
 import { getInitials } from "./user";
 
@@ -21,10 +22,12 @@ interface UserMenuProps {
   user: { name: string; email: string };
 }
 
-export const UserMenu = ({ user }: UserMenuProps) => (
+export const UserMenu = ({ user }: UserMenuProps) => {
+  const t = useT();
+  return (
   <DropdownMenu>
     <DropdownMenuTrigger
-      aria-label="Open account menu"
+      aria-label={t("header.accountMenu")}
       className="rounded-full outline-none ring-offset-2 ring-offset-background transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Avatar className="size-8 ring-2 ring-primary/20">
@@ -41,16 +44,17 @@ export const UserMenu = ({ user }: UserMenuProps) => (
       <DropdownMenuSeparator />
       <DropdownMenuItem asChild>
         <Link href="/profile">
-          <User /> Profile
+          <User /> {t("header.profile")}
         </Link>
       </DropdownMenuItem>
       <form action={signOutAction}>
         <DropdownMenuItem asChild>
           <button type="submit" className="w-full">
-            <LogOut /> Log out
+            <LogOut /> {t("header.logOut")}
           </button>
         </DropdownMenuItem>
       </form>
     </DropdownMenuContent>
   </DropdownMenu>
 );
+};

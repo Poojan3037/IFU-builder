@@ -12,7 +12,7 @@ interface ComplianceCheckContainerProps {
 
 export const ComplianceCheckContainer = ({ documentId, subtitle, totalSections }: ComplianceCheckContainerProps) => {
   const { isScanning, error, data, rerun } = useComplianceRun(documentId);
-  const dismissals = useAdvisoryDismissals(data?.issues ?? []);
+  const dismissals = useAdvisoryDismissals(documentId, data?.issues ?? []);
   const firstIssue = dismissals.blocking[0] ?? dismissals.advisory[0];
 
   return (

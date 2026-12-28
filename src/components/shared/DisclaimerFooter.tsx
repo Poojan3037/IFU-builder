@@ -1,6 +1,8 @@
+"use client";
+
 import { Scale } from "lucide-react";
 
-import { DISCLAIMER } from "@/features/ifu-wizard/constants";
+import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 interface DisclaimerFooterProps {
@@ -8,7 +10,9 @@ interface DisclaimerFooterProps {
 }
 
 /** Mandatory regulatory disclaimer (REQUIREMENTS §2) for Compliance, Preview and Export. */
-export const DisclaimerFooter = ({ className }: DisclaimerFooterProps) => (
+export const DisclaimerFooter = ({ className }: DisclaimerFooterProps) => {
+  const t = useT();
+  return (
   <footer
     role="note"
     className={cn(
@@ -17,6 +21,7 @@ export const DisclaimerFooter = ({ className }: DisclaimerFooterProps) => (
     )}
   >
     <Scale aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-    <p>{DISCLAIMER}</p>
+    <p>{t("disclaimer")}</p>
   </footer>
 );
+};

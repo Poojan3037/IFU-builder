@@ -4,11 +4,14 @@ import { AnimatePresence, motion } from "motion/react";
 
 import { SPRING } from "@/lib/motion";
 
+import type { DocumentLocale } from "@/features/preview/document-strings/types";
+
 import type { DeviceSymbol, ExportToggles } from "../types";
 import { MiniPage, type MiniPageKind } from "./MiniPage";
 
 interface LiveThumbnailProps {
   toggles: ExportToggles;
+  language: DocumentLocale;
   contentPageCount: number;
   symbols: DeviceSymbol[];
 }
@@ -25,7 +28,7 @@ const buildPages = (toggles: ExportToggles, contentPageCount: number): ThumbPage
 ];
 
 /** Mini A4 stack that reacts live to the export toggles. */
-export const LiveThumbnail = ({ toggles, contentPageCount, symbols }: LiveThumbnailProps) => {
+export const LiveThumbnail = ({ toggles, language, contentPageCount, symbols }: LiveThumbnailProps) => {
   const pages = buildPages(toggles, contentPageCount);
   const totalPages = contentPageCount + (toggles.coverPage ? 1 : 0) + (toggles.symbolGlossary ? 1 : 0);
 
@@ -69,7 +72,7 @@ export const LiveThumbnail = ({ toggles, contentPageCount, symbols }: LiveThumbn
       </div>
       <figcaption className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
         <span className="font-medium text-foreground tabular-nums">{totalPages} pages</span>
-        <span aria-hidden>·</span> A4 <span aria-hidden>·</span> English
+        <span aria-hidden>·</span> A4 <span aria-hidden>·</span> {language === "hi" ? "Hindi" : "English"}
         {toggles.watermark && (
           <>
             <span aria-hidden>·</span>

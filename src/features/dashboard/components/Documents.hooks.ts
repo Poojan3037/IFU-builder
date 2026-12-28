@@ -4,9 +4,13 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { deleteDocumentAction } from "../actions";
+import { newVersionAction } from "@/features/versioning/actions";
+
+import { deleteDocumentAction, duplicateDocumentAction } from "../actions";
 import { SEARCH_DEBOUNCE_MS } from "../constants";
-import type { DashboardDocument, DocumentFilters } from "../types";
+import { useT } from "@/lib/i18n/client";
+
+import type { DashboardDocument, DocumentFilters, RowActionHandlers } from "../types";
 import { parseFilters } from "../utils";
 
 type FilterPatch = Partial<Record<keyof DocumentFilters, string | number | null>>;
@@ -61,20 +65,40 @@ export const useDocumentFilters = () => {
   };
 };
 
-export const useDeleteDocument = () => {
+/** Row lifecycle actions: delete (FR-DASH-07), duplicate (9.2) and new version from COMPLETED (9.1, WF-05). */
+export const useRowActions = (): RowActionHandlers => {
+  const t = useT();
   const router = useRouter();
-  const [isDeleting, startTransition] = useTransition();
+  const [busy, startTransition] = useTransition();
 
-  const remove = (doc: DashboardDocument) =>
+  const onDelete = (doc: DashboardDocument) =>
     startTransition(async () => {
       const result = await deleteDocumentAction({ id: doc.id });
       if (!result.success) {
         toast.error(result.error.message);
         return;
       }
-      toast.success("Document deleted", { description: "Support can restore it within 30 days." });
+      toast.success(t("dashboard.actions.deleted"), { description: t("dashboard.actions.deletedHint") });
       router.refresh();
     });
 
-  return { remove, isDeleting };
+  // On success the action redirects to the copy's Step 1, so only failures come back.
+  const onDuplicate = (doc: DashboardDocument) =>
+    startTransition(async () => {
+      const result = await duplicateDocumentAction({ id: doc.id });
+      if (result && !result.success) toast.error(result.error.message);
+    });
+
+  const onNewVersion = (doc: DashboardDocument, version: string) =>
+    startTransition(async () => {
+      const result = await newVersionAction({ id: doc.id, version });
+      if (!result.success) {
+        toast.error(result.error.message);
+        return;
+      }
+      toast.success(`Started ${result.data.version}`, { description: "The exported version is kept unchanged." });
+      router.push(`/ifu/${doc.id}/basic-info`);
+    });
+
+  return { onDelete, onDuplicate, onNewVersion, busy };
 };

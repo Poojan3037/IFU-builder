@@ -19,6 +19,7 @@ model User {
   sessions      Session[]
   accounts      Account[]
   documents     IfuDocument[]
+  stepPictures  StepPicture[]
   auditEvents   AuditEvent[]
 
   @@map("user")
@@ -210,12 +211,30 @@ model IfuSection {
   @@map("ifu_section")
 }
 
+/// A Step Picture. Immutable: replacing one creates a new row, so Released Versions keep the original.
+/// Steps refer to it by id from section and version JSON; unreferenced pictures are cleaned up later.
+model StepPicture {
+  id         String   @id @default(cuid())
+  ownerId    String
+  owner      User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  storageKey String   @unique
+  width      Int
+  height     Int
+  byteSize   Int
+  createdAt  DateTime @default(now())
+
+  @@index([ownerId, createdAt])
+  @@map("step_picture")
+}
+
 model ComplianceRun {
   id            String            @id @default(cuid())
   documentId    String
   document      IfuDocument       @relation(fields: [documentId], references: [id], onDelete: Cascade)
   createdAt     DateTime          @default(now())
   isStale       Boolean           @default(false)
+  /// Document version the run checked; advisory dismissals carry over between runs of the same version (FR-CMP-07).
+  version       String            @default("v1.0")
   blockingCount Int               @default(0)
   advisoryCount Int               @default(0)
   issues        ComplianceIssue[]

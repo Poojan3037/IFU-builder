@@ -1,11 +1,13 @@
 "use client";
 
-import { BookOpen, FileImage, Lock, Stamp } from "lucide-react";
+import { BookOpen, FileImage, Stamp } from "lucide-react";
 import { Controller, type UseFormReturn } from "react-hook-form";
 
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+import { DOCUMENT_LOCALES } from "@/features/preview/document-strings/types";
 
 import type { ExportOptionsInput } from "../schema";
 import { ensurePdfExtension } from "../utils";
@@ -13,11 +15,10 @@ import { OptionSwitch } from "./OptionSwitch";
 
 interface ExportOptionsFormProps {
   form: UseFormReturn<ExportOptionsInput>;
-  emailVerified: boolean;
   disabled: boolean;
 }
 
-export const ExportOptionsForm = ({ form, emailVerified, disabled }: ExportOptionsFormProps) => {
+export const ExportOptionsForm = ({ form, disabled }: ExportOptionsFormProps) => {
   const fileNameError = form.formState.errors.fileName;
 
   return (
@@ -54,10 +55,11 @@ export const ExportOptionsForm = ({ form, emailVerified, disabled }: ExportOptio
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="en">English (default)</SelectItem>
-                  <SelectItem value="hi" disabled>
-                    Hindi · Coming in Phase 2
-                  </SelectItem>
+                  {DOCUMENT_LOCALES.map((locale) => (
+                    <SelectItem key={locale.value} value={locale.value}>
+                      {locale.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             )}
@@ -101,19 +103,10 @@ export const ExportOptionsForm = ({ form, emailVerified, disabled }: ExportOptio
             <OptionSwitch
               id="export-watermark"
               title={'Add "DRAFT" watermark'}
-              description={
-                emailVerified ? (
-                  "Useful for internal review copies. Exporting without it marks the document Completed."
-                ) : (
-                  <span className="inline-flex items-center gap-1 text-warning-soft-foreground">
-                    <Lock aria-hidden className="size-3" /> Always on until you verify your email address.
-                  </span>
-                )
-              }
+              description="Useful for internal review copies. Exporting without it marks the document Completed."
               icon={<Stamp className="size-4" />}
-              checked={emailVerified ? field.value : true}
+              checked={field.value}
               onCheckedChange={field.onChange}
-              disabled={!emailVerified}
             />
           )}
         />

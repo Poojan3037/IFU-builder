@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import { hasWrittenContent } from "@/features/sections/stored";
 import { getOwnedDocumentOrThrow } from "@/server/services/documents/get-owned-document";
 
 import { prisma } from "@/lib/prisma";
@@ -115,8 +116,5 @@ export const getWizardDocument = cache(async (documentId: string, userId: string
 export const getSectionKeysWithContent = async (documentId: string, userId: string): Promise<SectionKey[]> => {
   await getOwnedDocumentOrThrow(documentId, userId, { id: true });
   const rows = await prisma.ifuSection.findMany({ where: { documentId }, select: { key: true, fields: true, isComplete: true } });
-  return rows.filter((row) => row.isComplete || hasWrittenContent(row.fields)).map((row) => row.key);
+  return rows.filter((row) => row.isComplete || hasWrittenContent(row.key, row.fields)).map((row) => row.key);
 };
-
-export const hasWrittenContent = (fields: unknown) =>
-  typeof fields === "object" && fields !== null && Object.values(fields).some((value) => typeof value === "string" && value.trim() !== "");

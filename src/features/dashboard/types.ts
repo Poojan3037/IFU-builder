@@ -25,6 +25,7 @@ export interface DashboardDocument {
   riskClass: RiskClass | null;
   status: DocumentStatus;
   lastStep: WizardStep;
+  version: string;
   updatedAt: string; // ISO
 }
 
@@ -33,4 +34,12 @@ export interface DocumentPage {
   totalCount: number;
   page: number;
   pageCount: number;
+}
+
+/** Row-level lifecycle actions, implemented in the container's hooks and passed down to each row. */
+export interface RowActionHandlers {
+  onDelete: (doc: DashboardDocument) => void;
+  onDuplicate: (doc: DashboardDocument) => void;
+  onNewVersion: (doc: DashboardDocument, version: string) => void;
+  busy: boolean;
 }

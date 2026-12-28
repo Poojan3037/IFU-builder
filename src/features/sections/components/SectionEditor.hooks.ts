@@ -8,8 +8,11 @@ import type { SectionKey } from "@/features/ifu-wizard/types";
 
 import { markSectionCompleteAction } from "../actions";
 import { SECTION_CATALOGUE } from "../catalogue";
+import { getProcedureErrors, type ProcedureErrors } from "../procedure-schema";
+import { withEditableDefaults } from "../procedures";
 import { buildSectionContentSchema } from "../schema";
 import { validateStructured, type StructuredErrors } from "../structured";
+import { isProcedureField, isRichTextField } from "../types";
 import { useSectionsStore } from "./SectionsStore.context";
 
 /** Previous section and the next destination after "Mark Complete" (FR-S3-06). */
@@ -51,31 +54,45 @@ interface UseSectionCompletionOptions {
 /** Validates minimum content, saves + marks the section complete on the server, then moves on. */
 export const useSectionCompletion = ({ documentId, sectionKey, nextHref, onSaved }: UseSectionCompletionOptions) => {
   const router = useRouter();
-  const { fields, structured, setComplete } = useSectionsStore();
+  const { fields, procedures, structured, setComplete } = useSectionsStore();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [structuredErrors, setStructuredErrors] = useState<StructuredErrors>({});
+  /** Step errors are live once completion was attempted, so each one clears as soon as it is fixed. */
+  const [hasAttempted, setHasAttempted] = useState(false);
   const [isBursting, setIsBursting] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  const def = SECTION_CATALOGUE[sectionKey];
+  const richTextFields = def.fields.filter(isRichTextField);
+  const procedureFields = def.fields.filter(isProcedureField);
+  const currentProcedures = Object.fromEntries(
+    procedureFields.map((field) => [field.key, withEditableDefaults(field.key, procedures[sectionKey]?.[field.key])]),
+  );
+  const liveErrors: ProcedureErrors = Object.assign({}, ...procedureFields.map((field) => getProcedureErrors(field, currentProcedures[field.key])));
 
   const showErrors = (nextFieldErrors: Record<string, string>, nextStructuredErrors: StructuredErrors) => {
     setFieldErrors(nextFieldErrors);
     setStructuredErrors(nextStructuredErrors);
     toast.error("A few fields need more detail before this section is complete.");
-    const firstInvalid = Object.keys(nextFieldErrors)[0];
-    if (firstInvalid) document.getElementById(`field-${firstInvalid}`)?.focus();
+    // The messages render first; then the first invalid control in reading order takes focus.
+    requestAnimationFrame(() => {
+      const target = document.querySelector<HTMLElement>('[aria-labelledby="section-title"] [aria-invalid="true"]');
+      target?.focus();
+      target?.scrollIntoView({ block: "center", behavior: "smooth" });
+    });
   };
 
   const complete = () => {
-    const def = SECTION_CATALOGUE[sectionKey];
-    const values = Object.fromEntries(def.fields.map((f) => [f.key, fields[sectionKey]?.[f.key] ?? ""]));
-    const result = buildSectionContentSchema(def.fields).safeParse(values);
+    setHasAttempted(true);
+    const values = Object.fromEntries(richTextFields.map((f) => [f.key, fields[sectionKey]?.[f.key] ?? ""]));
+    const result = buildSectionContentSchema(richTextFields).safeParse(values);
     const nextFieldErrors: Record<string, string> = {};
     if (!result.success) {
       for (const issue of result.error.issues) nextFieldErrors[String(issue.path[0])] ??= issue.message;
     }
     const nextStructuredErrors = validateStructured(def.structured, structured);
 
-    if (Object.keys(nextFieldErrors).length > 0 || Object.keys(nextStructuredErrors).length > 0) {
+    if (Object.keys(nextFieldErrors).length > 0 || Object.keys(liveErrors).length > 0 || Object.keys(nextStructuredErrors).length > 0) {
       showErrors(nextFieldErrors, nextStructuredErrors);
       return;
     }
@@ -83,9 +100,13 @@ export const useSectionCompletion = ({ documentId, sectionKey, nextHref, onSaved
     setStructuredErrors({});
 
     startTransition(async () => {
-      const response = await markSectionCompleteAction({ documentId, sectionKey, fields: fields[sectionKey] ?? {}, structured }).catch(
-        () => null,
-      );
+      const response = await markSectionCompleteAction({
+        documentId,
+        sectionKey,
+        fields: fields[sectionKey] ?? {},
+        procedures: currentProcedures,
+        structured,
+      }).catch(() => null);
       if (!response?.success) {
         // The server re-validates; surface its per-field messages the same way as the client's.
         const serverErrors = response?.error.fieldErrors ?? {};
@@ -116,5 +137,13 @@ export const useSectionCompletion = ({ documentId, sectionKey, nextHref, onSaved
       return next;
     });
 
-  return { fieldErrors, structuredErrors, isBursting, isSaving: isPending, complete, clearFieldError };
+  return {
+    fieldErrors,
+    procedureErrors: hasAttempted ? liveErrors : {},
+    structuredErrors,
+    isBursting,
+    isSaving: isPending,
+    complete,
+    clearFieldError,
+  };
 };

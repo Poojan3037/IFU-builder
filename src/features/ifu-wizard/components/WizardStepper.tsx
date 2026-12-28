@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import Link from "next/link";
 
 import { EASE_OUT_EXPO } from "@/lib/motion";
+import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 import { WIZARD_STEPS } from "../constants";
@@ -19,7 +20,9 @@ interface WizardStepperProps {
 const stepHref = (documentId: string, slug: string) =>
   slug === "sections" ? `/ifu/${documentId}/sections/device_description` : `/ifu/${documentId}/${slug}`;
 
-export const WizardStepper = ({ documentId, activeIndex, maxReachableIndex }: WizardStepperProps) => (
+export const WizardStepper = ({ documentId, activeIndex, maxReachableIndex }: WizardStepperProps) => {
+  const t = useT();
+  return (
   <nav aria-label="IFU wizard progress">
     <ol className="flex items-center">
       {WIZARD_STEPS.map((step, index) => {
@@ -58,7 +61,7 @@ export const WizardStepper = ({ documentId, activeIndex, maxReachableIndex }: Wi
 
         const label = (
           <span className={cn("hidden text-sm font-medium md:inline", isActive ? "text-foreground" : "text-muted-foreground")}>
-            {step.label}
+            {t(`wizardSteps.${step.key}`)}
           </span>
         );
 
@@ -92,3 +95,4 @@ export const WizardStepper = ({ documentId, activeIndex, maxReachableIndex }: Wi
     </ol>
   </nav>
 );
+};

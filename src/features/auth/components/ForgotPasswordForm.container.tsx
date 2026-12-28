@@ -3,8 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 
-import { FAKE_LATENCY_MS, wait } from "../constants";
+import { requestPasswordResetAction } from "../actions";
 import { forgotPasswordSchema, type ForgotPasswordInput } from "../schema";
 import { ForgotPasswordFormPresentation } from "./ForgotPasswordForm.presentation";
 
@@ -16,8 +17,12 @@ export const ForgotPasswordFormContainer = () => {
   });
 
   // FR-AUTH-06: always the same response, whether or not the account exists.
-  const onSubmit = form.handleSubmit(async () => {
-    await wait(FAKE_LATENCY_MS);
+  const onSubmit = form.handleSubmit(async (values) => {
+    const result = await requestPasswordResetAction(values).catch(() => null);
+    if (!result) {
+      toast.error("Couldn't reach the server. Check your connection and try again.");
+      return;
+    }
     setIsSent(true);
   });
 

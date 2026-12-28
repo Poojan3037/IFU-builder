@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { NewVersionButtonContainer } from "@/features/versioning/components/NewVersionButton.container";
+
 import type { PreviewMeta, PreviewMode, PreviewPage, PreviewViewMode } from "../types";
 import { useActivePage, useZoom } from "./Preview.hooks";
 import { PreviewPresentation } from "./Preview.presentation";
@@ -23,6 +25,9 @@ export const PreviewContainer = ({ documentId, mode, meta, pages }: PreviewConta
     <PreviewPresentation
       documentId={documentId}
       mode={mode}
+      viewActions={
+        mode === "view" ? <NewVersionButtonContainer documentId={documentId} deviceName={meta.deviceName} currentVersion={meta.version} /> : null
+      }
       meta={meta}
       pages={pages}
       viewMode={viewMode}

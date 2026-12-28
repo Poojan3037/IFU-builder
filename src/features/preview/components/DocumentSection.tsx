@@ -1,4 +1,5 @@
 import type { PreviewSection } from "../types";
+import { ProcedureSteps } from "./ProcedureSteps";
 
 interface DocumentSectionProps {
   section: PreviewSection;
@@ -24,8 +25,12 @@ export const DocumentSection = ({ section }: DocumentSectionProps) => (
           {block.label && (
             <h3 className="font-sans text-[0.72em] font-semibold uppercase tracking-[0.1em] text-[oklch(0.45_0.02_250)]">{block.label}</h3>
           )}
-          {/* Content is allow-list sanitised on the server before storage (NFR-SEC-02). */}
-          <div className={RICH_TEXT_CLASSES} dangerouslySetInnerHTML={{ __html: block.html }} />
+          {block.kind === "procedure" ? (
+            <ProcedureSteps block={block} />
+          ) : (
+            // Content is allow-list sanitised on the server before storage (NFR-SEC-02).
+            <div className={RICH_TEXT_CLASSES} dangerouslySetInnerHTML={{ __html: block.html }} />
+          )}
         </div>
       ))}
     </div>

@@ -34,6 +34,15 @@ export const resetPasswordSchema = z
     path: ["confirmPassword"],
   });
 
+/** Server-side reset input: the form's fields plus the single-use token from the emailed link. */
+export const resetPasswordActionSchema = z
+  .object({
+    token: z.string().min(1).max(512),
+    password: passwordRule,
+    confirmPassword: z.string().min(1),
+  })
+  .refine((data) => data.password === data.confirmPassword, { error: "Passwords don't match", path: ["confirmPassword"] });
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type SignupInput = z.infer<typeof signupSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;

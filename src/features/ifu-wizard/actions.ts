@@ -2,15 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 
+import { hasWrittenContent } from "@/features/sections/stored";
 import { type ActionResult, fail, fromZodError, ok } from "@/lib/action-result";
 import { prisma } from "@/lib/prisma";
 import { recordAuditEvent } from "@/server/services/audit";
-import { DocumentNotFoundError, getOwnedDocumentOrThrow } from "@/server/services/documents/get-owned-document";
+import { DocumentNotFoundError, getOwnedDocumentOrThrow, LOCKED_MESSAGE } from "@/server/services/documents/get-owned-document";
 import { markComplianceStale } from "@/server/services/documents/mark-compliance-stale";
 import { getSession } from "@/server/services/session";
 
 import { getStepIndex } from "./navigation";
-import { hasWrittenContent } from "./queries";
 import { getApplicableSections } from "./rules/applicability";
 import {
   basicInfoDraftSchema,
@@ -38,13 +38,23 @@ export const saveBasicInfoAction = async (input: unknown): Promise<ActionResult<
   const isImporter = v.manufacturerType === "IMPORTER";
 
   try {
-    const doc = await getOwnedDocumentOrThrow(documentId, session.user.id, { id: true, lastStep: true });
+    const doc = await getOwnedDocumentOrThrow(documentId, session.user.id, { id: true, lastStep: true, status: true });
+    if (doc.status === "COMPLETED") return fail("LOCKED", LOCKED_MESSAGE);
     const advance = mode === "continue" && getStepIndex(doc.lastStep) < getStepIndex("CATEGORY_RISK");
+    // WF-05: exported versions are immutable snapshots, so a draft can't reuse one of their version numbers.
+    const versionTaken = v.version
+      ? await prisma.documentVersion.findFirst({ where: { documentId: doc.id, version: v.version }, select: { id: true } })
+      : null;
+    if (versionTaken) {
+      return fail("VALIDATION", `${v.version} has already been exported. Choose a new version number.`, {
+        version: ["This version has already been exported"],
+      });
+    }
 
     await prisma.$transaction(async (tx) => {
       // Ownership and soft-delete are re-checked in the write itself, closing the check-then-write race.
       const { count } = await tx.ifuDocument.updateMany({
-        where: { id: doc.id, ownerId: session.user.id, deletedAt: null },
+        where: { id: doc.id, ownerId: session.user.id, deletedAt: null, status: { not: "COMPLETED" } },
         data: {
           deviceName: v.deviceName,
           brandName: v.brandName,
@@ -118,13 +128,14 @@ export const saveCategoryRiskAction = async (input: unknown): Promise<ActionResu
   };
 
   try {
-    const doc = await getOwnedDocumentOrThrow(documentId, session.user.id, { id: true, lastStep: true });
+    const doc = await getOwnedDocumentOrThrow(documentId, session.user.id, { id: true, lastStep: true, status: true });
+    if (doc.status === "COMPLETED") return fail("LOCKED", LOCKED_MESSAGE);
     const advance = mode === "continue" && getStepIndex(doc.lastStep) < getStepIndex("SECTIONS");
     let hiddenSections: SectionKey[] = [];
 
     await prisma.$transaction(async (tx) => {
       const { count } = await tx.ifuDocument.updateMany({
-        where: { id: doc.id, ownerId: session.user.id, deletedAt: null },
+        where: { id: doc.id, ownerId: session.user.id, deletedAt: null, status: { not: "COMPLETED" } },
         data: { ...profile, ...(advance ? { lastStep: "SECTIONS" as const } : {}) },
       });
       if (count === 0) throw new DocumentNotFoundError();
@@ -136,7 +147,7 @@ export const saveCategoryRiskAction = async (input: unknown): Promise<ActionResu
         select: { key: true, fields: true, isComplete: true },
       });
       hiddenSections = written
-        .filter((row) => !applicable.has(row.key) && (row.isComplete || hasWrittenContent(row.fields)))
+        .filter((row) => !applicable.has(row.key) && (row.isComplete || hasWrittenContent(row.key, row.fields)))
         .map((row) => row.key);
 
       await markComplianceStale(doc.id, tx);

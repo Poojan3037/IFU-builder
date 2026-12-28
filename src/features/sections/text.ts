@@ -1,12 +1,16 @@
 const ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&nbsp;": " " };
 
+const ENTITY = /&(?:amp|lt|gt|quot|#39|nbsp);/g;
+
+export const decodeEntities = (text: string): string => text.replace(ENTITY, (entity) => ENTITIES[entity] ?? entity);
+
 /** Rich-text HTML → plain text, for length limits, keyword rules and readability checks. */
 export const htmlToPlainText = (html: string): string =>
   html
     .replace(/<\/(p|li|ul|ol)>/gi, "\n")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<[^>]*>/g, "")
-    .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (entity) => ENTITIES[entity] ?? entity)
+    .replace(ENTITY, (entity) => ENTITIES[entity] ?? entity)
     .replace(/[ \t]+/g, " ")
     .replace(/\n\s*\n+/g, "\n")
     .trim();

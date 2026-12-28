@@ -1,7 +1,9 @@
+"use client";
+
 import { CheckCircle2, CircleDot, Send } from "lucide-react";
 
-import { STATUS_META } from "@/features/ifu-wizard/constants";
 import type { DocumentStatus } from "@/features/ifu-wizard/types";
+import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 const STATUS_STYLES: Record<DocumentStatus, string> = {
@@ -18,6 +20,7 @@ interface StatusBadgeProps {
 }
 
 export const StatusBadge = ({ status, className }: StatusBadgeProps) => {
+  const t = useT();
   const Icon = STATUS_ICONS[status];
   return (
     <span
@@ -28,7 +31,7 @@ export const StatusBadge = ({ status, className }: StatusBadgeProps) => {
       )}
     >
       <Icon aria-hidden className="size-3.5" />
-      {STATUS_META[status].label}
+      {t(`status.${status}`)}
     </span>
   );
 };

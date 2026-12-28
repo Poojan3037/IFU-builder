@@ -9,6 +9,8 @@ import { Reveal } from "@/components/shared/motion";
 import { Button } from "@/components/ui/button";
 
 import type { ExportOptionsInput } from "../schema";
+import type { DocumentLocale } from "@/features/preview/document-strings/types";
+
 import type { DeviceSymbol, ExportRecord, ExportToggles, GenerationState } from "../types";
 import { ExportHistory } from "./ExportHistory";
 import { ExportOptionsForm } from "./ExportOptionsForm";
@@ -19,12 +21,12 @@ interface ExportPresentationProps {
   documentId: string;
   form: UseFormReturn<ExportOptionsInput>;
   onSubmit: () => void;
-  emailVerified: boolean;
   toggles: ExportToggles;
+  language: DocumentLocale;
   contentPageCount: number;
   symbols: DeviceSymbol[];
   generation: GenerationState;
-  onDownload: (fileName: string) => void;
+  onDownload: (exportId: string) => void;
   onGenerateAgain: () => void;
   history: ExportRecord[];
 }
@@ -33,8 +35,8 @@ export const ExportPresentation = ({
   documentId,
   form,
   onSubmit,
-  emailVerified,
   toggles,
+  language,
   contentPageCount,
   symbols,
   generation,
@@ -65,7 +67,7 @@ export const ExportPresentation = ({
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <Reveal>
         <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6 rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
-          <ExportOptionsForm form={form} emailVerified={emailVerified} disabled={generation.status !== "idle"} />
+          <ExportOptionsForm form={form} disabled={generation.status !== "idle"} />
           <div className="border-t pt-5">
             <GenerationArea state={generation} onDownload={onDownload} onGenerateAgain={onGenerateAgain} />
           </div>
@@ -74,7 +76,7 @@ export const ExportPresentation = ({
       <Reveal delay={0.1} className="lg:sticky lg:top-20">
         <div className="rounded-2xl border bg-card p-5 shadow-sm">
           <h2 className="mb-4 text-sm font-medium text-muted-foreground">Live preview of your export</h2>
-          <LiveThumbnail toggles={toggles} contentPageCount={contentPageCount} symbols={symbols} />
+          <LiveThumbnail toggles={toggles} language={language} contentPageCount={contentPageCount} symbols={symbols} />
         </div>
       </Reveal>
     </div>

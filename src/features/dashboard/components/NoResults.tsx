@@ -4,12 +4,15 @@ import { motion } from "motion/react";
 import { SearchX } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 interface NoResultsProps {
   onClearFilters: () => void;
 }
 
-export const NoResults = ({ onClearFilters }: NoResultsProps) => (
+export const NoResults = ({ onClearFilters }: NoResultsProps) => {
+  const t = useT();
+  return (
   <motion.div
     initial={{ opacity: 0, y: 8 }}
     animate={{ opacity: 1, y: 0 }}
@@ -19,11 +22,12 @@ export const NoResults = ({ onClearFilters }: NoResultsProps) => (
       <SearchX aria-hidden className="size-6" />
     </span>
     <div>
-      <p className="font-medium">No documents match</p>
-      <p className="mt-1 text-sm text-muted-foreground">Try a different search term or clear the filters.</p>
+      <p className="font-medium">{t("dashboard.noResults")}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{t("dashboard.noResultsHint")}</p>
     </div>
     <Button variant="outline" size="sm" onClick={onClearFilters}>
-      Clear filters
+      {t("dashboard.clearFilters")}
     </Button>
   </motion.div>
 );
+};

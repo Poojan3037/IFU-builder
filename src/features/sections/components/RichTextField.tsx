@@ -8,7 +8,7 @@ import { Bold, Italic, List, ListOrdered, Underline, type LucideIcon } from "luc
 import { cn } from "@/lib/utils";
 
 import { MAX_FIELD_CHARS } from "../constants";
-import { htmlToPlainText } from "../text";
+import { htmlToPlainText, isHtmlEmpty } from "../text";
 
 type ToolbarKey = "bold" | "italic" | "underline" | "bulletList" | "orderedList";
 
@@ -79,13 +79,15 @@ export const RichTextField = ({ id, label, placeholder, value, error, onChange, 
 
   const state = useEditorState({
     editor,
-    selector: ({ editor: instance }) => ({
-      isEmpty: instance?.isEmpty ?? true,
-      bold: instance?.isActive("bold") ?? false,
-      italic: instance?.isActive("italic") ?? false,
-      underline: instance?.isActive("underline") ?? false,
-      bulletList: instance?.isActive("bulletList") ?? false,
-      orderedList: instance?.isActive("orderedList") ?? false,
+    // Read `editor` directly: the snapshot's editor stays null until the first transaction, so restored
+    // content would look empty. Until the editor exists, the saved value decides.
+    selector: () => ({
+      isEmpty: editor?.isEmpty ?? isHtmlEmpty(value),
+      bold: editor?.isActive("bold") ?? false,
+      italic: editor?.isActive("italic") ?? false,
+      underline: editor?.isActive("underline") ?? false,
+      bulletList: editor?.isActive("bulletList") ?? false,
+      orderedList: editor?.isActive("orderedList") ?? false,
     }),
   });
 

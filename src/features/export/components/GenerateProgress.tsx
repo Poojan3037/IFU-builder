@@ -6,7 +6,7 @@ import { Check, Loader2 } from "lucide-react";
 import { EASE_OUT_EXPO } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-import { GENERATION_STEPS } from "../mock-data";
+import { GENERATION_STEPS } from "../constants";
 
 interface GenerateProgressProps {
   stepIndex: number;

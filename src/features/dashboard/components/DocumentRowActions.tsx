@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Download, Eye, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Copy, Download, Eye, GitBranchPlus, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -24,16 +24,21 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import type { DashboardDocument } from "../types";
+import { useT } from "@/lib/i18n/client";
+
+import type { DashboardDocument, RowActionHandlers } from "../types";
+import { NewVersionDialog } from "@/features/versioning/components/NewVersionDialog";
 
 interface DocumentRowActionsProps {
   doc: DashboardDocument;
-  onDelete: (doc: DashboardDocument) => void;
-  deleting?: boolean;
+  actions: RowActionHandlers;
 }
 
-export const DocumentRowActions = ({ doc, onDelete, deleting = false }: DocumentRowActionsProps) => {
+export const DocumentRowActions = ({ doc, actions }: DocumentRowActionsProps) => {
+  const t = useT();
+  const name = doc.deviceName || t("common.untitledDevice");
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [versionOpen, setVersionOpen] = useState(false);
   const isCompleted = doc.status === "COMPLETED";
 
   return (
@@ -41,55 +46,69 @@ export const DocumentRowActions = ({ doc, onDelete, deleting = false }: Document
       {isCompleted ? (
         <>
           <Button asChild variant="ghost" size="sm">
-            <Link href={`/ifu/${doc.id}/preview`} aria-label={`View ${doc.deviceName}`}>
-              <Eye aria-hidden /> View
+            <Link href={`/ifu/${doc.id}/preview`} aria-label={`${t("dashboard.actions.view")} ${name}`}>
+              <Eye aria-hidden /> {t("dashboard.actions.view")}
             </Link>
           </Button>
           <Button asChild variant="outline" size="sm">
-            <Link href={`/ifu/${doc.id}/export`} aria-label={`Export ${doc.deviceName}`}>
-              <Download aria-hidden /> Export
+            <Link href={`/ifu/${doc.id}/export`} aria-label={`${t("dashboard.actions.export")} ${name}`}>
+              <Download aria-hidden /> {t("dashboard.actions.export")}
             </Link>
           </Button>
         </>
       ) : (
         <Button asChild variant="outline" size="sm">
-          <Link href={getStepPath(doc.id, doc.lastStep)} aria-label={`Edit ${doc.deviceName}`}>
-            <Pencil aria-hidden /> Edit
+          <Link href={getStepPath(doc.id, doc.lastStep)} aria-label={`${t("dashboard.actions.edit")} ${name}`}>
+            <Pencil aria-hidden /> {t("dashboard.actions.edit")}
           </Link>
         </Button>
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={`More actions for ${doc.deviceName}`}>
+          <Button variant="ghost" size="icon-sm" aria-label={t("dashboard.actions.more", { name })}>
             <MoreHorizontal aria-hidden />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuItem disabled title="Coming soon">
-            <Copy aria-hidden /> Duplicate <span className="ml-auto text-xs text-muted-foreground">Soon</span>
+          {isCompleted && (
+            <DropdownMenuItem disabled={actions.busy} onSelect={() => setVersionOpen(true)}>
+              <GitBranchPlus aria-hidden /> {t("dashboard.actions.newVersion")}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem disabled={actions.busy} onSelect={() => actions.onDuplicate(doc)}>
+            <Copy aria-hidden /> {t("dashboard.actions.duplicate")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" disabled={deleting} onSelect={() => setConfirmOpen(true)}>
-            <Trash2 aria-hidden /> Delete
+          <DropdownMenuItem variant="destructive" disabled={actions.busy} onSelect={() => setConfirmOpen(true)}>
+            <Trash2 aria-hidden /> {t("dashboard.actions.delete")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this document?</AlertDialogTitle>
+            <AlertDialogTitle>{t("dashboard.actions.deleteTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              &ldquo;{doc.deviceName || "Untitled device"}&rdquo; will be moved to trash. Support can restore it within 30 days.
+              {t("dashboard.actions.deleteBody", { name })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => onDelete(doc)}>
-              Delete
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={() => actions.onDelete(doc)}>
+              {t("common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {isCompleted && (
+        <NewVersionDialog
+          open={versionOpen}
+          onOpenChange={setVersionOpen}
+          deviceName={doc.deviceName}
+          currentVersion={doc.version}
+          onConfirm={(version) => actions.onNewVersion(doc, version)}
+        />
+      )}
     </div>
   );
 };

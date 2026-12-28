@@ -55,12 +55,12 @@ export const SECTION_CATALOGUE: Record<SectionKey, SectionDef> = {
     key: "instructions_for_use",
     title: "Instructions for Use (Directions)",
     description: "Step-by-step directions from preparation to after use.",
-    tip: "Use numbered steps with one action each. Put warnings immediately before the step they apply to.",
+    tip: "Write one action per step; steps are numbered for you. Attach a warning or caution to the step it applies to.",
     includeReason: "Required for every device",
     fields: [
-      { key: "preparation", label: "Preparation", placeholder: "Before use, inspect the package…", minLength: 20 },
-      { key: "steps", label: "Step-by-step use", placeholder: "1. …\n2. …\n3. …", minLength: 40 },
-      { key: "afterUse", label: "After use", placeholder: "After the procedure…", minLength: 10 },
+      { kind: "procedure", key: "preparation", label: "Preparation", placeholder: "Inspect the package for damage.", multiple: false },
+      { kind: "procedure", key: "steps", label: "Step-by-step use", placeholder: "Press the power button for 2 seconds.", multiple: true },
+      { kind: "procedure", key: "afterUse", label: "After use", placeholder: "Switch off the device.", multiple: false },
     ],
   },
   sterilisation: {
@@ -82,7 +82,7 @@ export const SECTION_CATALOGUE: Record<SectionKey, SectionDef> = {
     includeReason: "Because the device is reused",
     fields: [
       { key: "agents", label: "Cleaning agents", placeholder: "e.g. Enzymatic detergent, pH 7–9…", minLength: 10 },
-      { key: "method", label: "Method", placeholder: "1. Pre-clean at point of use…", minLength: 40 },
+      { kind: "procedure", key: "method", label: "Method", placeholder: "Wipe visible soil off at the point of use.", multiple: false },
       { key: "cycles", label: "Number of reuse cycles & inspection", placeholder: "Validated for up to 100 cycles. Inspect for…", minLength: 20 },
     ],
   },

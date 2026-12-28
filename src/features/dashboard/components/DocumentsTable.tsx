@@ -6,11 +6,11 @@ import { CategoryIcon } from "@/components/shared/CategoryIcon";
 import { RiskBadge } from "@/components/shared/RiskBadge";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { CATEGORY_META } from "@/features/ifu-wizard/constants";
 import { formatDate, formatRelative } from "@/lib/dates";
 import { EASE_OUT_EXPO } from "@/lib/motion";
+import { useT } from "@/lib/i18n/client";
 
-import type { DashboardDocument } from "../types";
+import type { DashboardDocument, RowActionHandlers } from "../types";
 import { DocumentRowActions } from "./DocumentRowActions";
 
 const MotionRow = motion.create(TableRow);
@@ -18,21 +18,23 @@ const MotionRow = motion.create(TableRow);
 interface DocumentsTableProps {
   documents: DashboardDocument[];
   now: string;
-  onDelete: (doc: DashboardDocument) => void;
+  rowActions: RowActionHandlers;
 }
 
-export const DocumentsTable = ({ documents, now, onDelete }: DocumentsTableProps) => (
+export const DocumentsTable = ({ documents, now, rowActions }: DocumentsTableProps) => {
+  const t = useT();
+  return (
   <div className="hidden md:block">
     <Table>
       <TableHeader>
         <TableRow className="bg-muted/40 hover:bg-muted/40">
-          <TableHead className="pl-4">Device</TableHead>
-          <TableHead>Category</TableHead>
-          <TableHead>Risk Class</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>Last edited</TableHead>
+          <TableHead className="pl-4">{t("dashboard.columns.device")}</TableHead>
+          <TableHead>{t("dashboard.columns.category")}</TableHead>
+          <TableHead>{t("dashboard.columns.risk")}</TableHead>
+          <TableHead>{t("dashboard.columns.status")}</TableHead>
+          <TableHead>{t("dashboard.columns.lastEdited")}</TableHead>
           <TableHead className="pr-4 text-right">
-            <span className="sr-only">Actions</span>
+            <span className="sr-only">{t("dashboard.columns.actions")}</span>
           </TableHead>
         </TableRow>
       </TableHeader>
@@ -51,12 +53,12 @@ export const DocumentsTable = ({ documents, now, onDelete }: DocumentsTableProps
                 <div className="flex items-center gap-3">
                   <CategoryIcon category={doc.category} className="transition-transform duration-300 group-hover:scale-110" />
                   <div className="min-w-0">
-                    <p className="truncate font-medium">{doc.deviceName || "Untitled device"}</p>
-                    <p className="font-mono text-xs text-muted-foreground">{doc.modelNumber ? `Model ${doc.modelNumber}` : "No model number"}</p>
+                    <p className="truncate font-medium">{doc.deviceName || t("common.untitledDevice")}</p>
+                    <p className="font-mono text-xs text-muted-foreground">{doc.modelNumber ? t("common.model", { model: doc.modelNumber }) : t("common.noModel")}</p>
                   </div>
                 </div>
               </TableCell>
-              <TableCell className="text-muted-foreground">{doc.category ? CATEGORY_META[doc.category].short : "—"}</TableCell>
+              <TableCell className="text-muted-foreground">{doc.category ? t(`category.${doc.category}`) : "—"}</TableCell>
               <TableCell>
                 {doc.riskClass ? <RiskBadge riskClass={doc.riskClass} /> : <span className="text-muted-foreground">—</span>}
               </TableCell>
@@ -69,7 +71,7 @@ export const DocumentsTable = ({ documents, now, onDelete }: DocumentsTableProps
                 </time>
               </TableCell>
               <TableCell className="pr-4">
-                <DocumentRowActions doc={doc} onDelete={onDelete} />
+                <DocumentRowActions doc={doc} actions={rowActions} />
               </TableCell>
             </MotionRow>
           ))}
@@ -78,3 +80,4 @@ export const DocumentsTable = ({ documents, now, onDelete }: DocumentsTableProps
     </Table>
   </div>
 );
+};

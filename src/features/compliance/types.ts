@@ -11,6 +11,8 @@ export interface ComplianceIssue {
   sectionKey: SectionKey;
   fieldKey?: string;
   reference?: string;
+  /** Set when an advisory has been dismissed for this document version (FR-CMP-07). */
+  dismissal?: { reason: string; dismissedAt: string };
 }
 
 export interface LooksGoodItem {

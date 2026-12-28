@@ -2,7 +2,7 @@
 
 import type { DocumentPage } from "../types";
 import { PAGE_SIZE } from "../constants";
-import { useDeleteDocument, useDocumentFilters } from "./Documents.hooks";
+import { useDocumentFilters, useRowActions } from "./Documents.hooks";
 import { DocumentsPresentation } from "./Documents.presentation";
 
 interface DocumentsContainerProps {
@@ -12,13 +12,13 @@ interface DocumentsContainerProps {
 
 export const DocumentsContainer = ({ data, now }: DocumentsContainerProps) => {
   const filterState = useDocumentFilters();
-  const { remove, isDeleting } = useDeleteDocument();
+  const rowActions = useRowActions();
 
   return (
     <DocumentsPresentation
       documents={data.documents}
       now={now}
-      isPending={filterState.isPending || isDeleting}
+      isPending={filterState.isPending || rowActions.busy}
       totalCount={data.totalCount}
       page={data.page}
       pageCount={data.pageCount}
@@ -32,7 +32,7 @@ export const DocumentsContainer = ({ data, now }: DocumentsContainerProps) => {
       onRiskChange={filterState.onRiskChange}
       onPageChange={filterState.onPageChange}
       onClearFilters={filterState.clearFilters}
-      onDelete={remove}
+      rowActions={rowActions}
     />
   );
 };

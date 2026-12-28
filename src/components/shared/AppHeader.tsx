@@ -1,4 +1,4 @@
-import { Languages } from "lucide-react";
+import { LanguageSwitcher } from "@/features/i18n/components/LanguageSwitcher";
 
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
@@ -14,13 +14,7 @@ export const AppHeader = ({ user }: AppHeaderProps) => (
     <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
       <Logo href="/dashboard" compact />
       <div className="flex items-center gap-1.5">
-        <span
-          title="Language — English only in v1"
-          className="inline-flex items-center gap-1 rounded-full border bg-background/60 px-2.5 py-1 text-xs font-medium text-muted-foreground"
-        >
-          <Languages aria-hidden className="size-3.5" />
-          EN
-        </span>
+        <LanguageSwitcher />
         <ThemeToggle />
         <UserMenu user={user} />
       </div>

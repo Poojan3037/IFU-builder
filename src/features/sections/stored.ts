@@ -1,16 +1,24 @@
-import type { SectionKey } from "@/features/ifu-wizard/types";
+import type { DocumentStatus, SectionKey } from "@/features/ifu-wizard/types";
 
 import { SECTION_CATALOGUE } from "./catalogue";
+import { convertLegacyProcedure } from "./procedure-conversion";
+import { hasProcedureContent, parseStoredProcedures, type Procedure } from "./procedures";
 import type { StructuredValues } from "./schema";
 import { EMPTY_STRUCTURED } from "./structured";
-import { textToHtml } from "./text";
+import { isHtmlEmpty, textToHtml } from "./text";
+import { isProcedureField } from "./types";
 
-/** `IfuSection.fields` holds `{ [fieldKey]: html, _structured: {...} }`. */
+/** `IfuSection.fields` holds `{ [fieldKey]: html | Procedure[], _structured: {...}, _needsReview?: true }`. */
 export const STRUCTURED_FIELD_KEY = "_structured";
+/** Set while Steps converted from legacy text have not been reviewed and marked complete by the author. */
+export const NEEDS_REVIEW_KEY = "_needsReview";
 
 export interface SectionContent {
+  /** Rich-text HTML, including legacy procedure text of a Released Version (ADR-0001). */
   fields: Record<string, string>;
+  procedures: Record<string, Procedure[]>;
   isComplete: boolean;
+  needsReview: boolean;
 }
 
 export type SectionContentMap = Partial<Record<SectionKey, SectionContent>>;
@@ -43,22 +51,47 @@ const parseStructured = (raw: unknown): Partial<StructuredValues> => {
   return parsed;
 };
 
+/** True when a procedure field still holds rich text from before Steps existed. */
+export const hasLegacyProcedureText = (key: SectionKey, raw: unknown): boolean =>
+  isRecord(raw) &&
+  SECTION_CATALOGUE[key].fields.some((field) => {
+    const value = raw[field.key];
+    return isProcedureField(field) && typeof value === "string" && !isHtmlEmpty(value);
+  });
+
+export const isMarkedForReview = (raw: unknown): boolean => isRecord(raw) && raw[NEEDS_REVIEW_KEY] === true;
+
+/** Whether a stored section holds anything the author wrote. */
+export const hasWrittenContent = (key: SectionKey, raw: unknown): boolean =>
+  isRecord(raw) &&
+  SECTION_CATALOGUE[key].fields.some((field) => {
+    const value = raw[field.key];
+    if (typeof value === "string") return value.trim() !== "";
+    return isProcedureField(field) && Array.isArray(value) && hasProcedureContent(parseStoredProcedures(value, field));
+  });
+
 /**
  * Turns stored rows into section content plus the document-wide structured values.
  * Device description is pre-filled from Step 1 until the user has saved that field (FR S1 "Brief description").
+ * Legacy procedure text becomes Steps the author must review, except in a Released Version, which never changes (ADR-0001).
  */
-export const readSections = (rows: StoredSectionRow[], briefDescription: string) => {
+export const readSections = (rows: StoredSectionRow[], briefDescription: string, status: DocumentStatus) => {
   const content: SectionContentMap = {};
   let structured: StructuredValues = { ...EMPTY_STRUCTURED };
 
   for (const row of rows) {
     const raw = isRecord(row.fields) ? row.fields : {};
     const fields: Record<string, string> = {};
+    const procedures: Record<string, Procedure[]> = {};
     for (const field of SECTION_CATALOGUE[row.key].fields) {
       const value = raw[field.key];
-      if (typeof value === "string") fields[field.key] = value;
+      if (isProcedureField(field) && Array.isArray(value)) procedures[field.key] = parseStoredProcedures(value, field);
+      else if (typeof value !== "string") continue;
+      else if (isProcedureField(field) && status !== "COMPLETED") procedures[field.key] = convertLegacyProcedure(field.key, value);
+      else fields[field.key] = value;
     }
-    content[row.key] = { fields, isComplete: row.isComplete };
+    const needsReview = status !== "COMPLETED" && (isMarkedForReview(raw) || hasLegacyProcedureText(row.key, raw));
+    content[row.key] = { fields, procedures, isComplete: row.isComplete && !needsReview, needsReview };
     structured = { ...structured, ...parseStructured(raw[STRUCTURED_FIELD_KEY]) };
   }
 
@@ -66,7 +99,9 @@ export const readSections = (rows: StoredSectionRow[], briefDescription: string)
   if (briefDescription.trim() !== "" && description?.fields.description === undefined) {
     content.device_description = {
       fields: { ...description?.fields, description: textToHtml(briefDescription) },
+      procedures: {},
       isComplete: description?.isComplete ?? false,
+      needsReview: false,
     };
   }
 

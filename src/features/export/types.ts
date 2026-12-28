@@ -1,7 +1,14 @@
+import type { DocumentStatus } from "@/features/ifu-wizard/types";
+import type { DocumentLocale } from "@/features/preview/document-strings/types";
+
 export interface ExportToggles {
   coverPage: boolean;
   symbolGlossary: boolean;
   watermark: boolean;
+}
+
+export interface ExportOptionsRecord extends ExportToggles {
+  language: DocumentLocale;
 }
 
 export interface ExportRecord {
@@ -10,13 +17,20 @@ export interface ExportRecord {
   fileName: string;
   createdAt: string; // ISO
   durationMs: number;
-  options: ExportToggles;
+  options: ExportOptionsRecord;
+}
+
+export interface GeneratedExport {
+  record: ExportRecord;
+  status: DocumentStatus;
+  /** True when this export moved the document to COMPLETED (FR-EXP-08). */
+  completedNow: boolean;
 }
 
 export type GenerationState =
   | { status: "idle" }
   | { status: "generating"; stepIndex: number; progress: number }
-  | { status: "ready"; fileName: string; durationMs: number };
+  | { status: "ready"; exportId: string; fileName: string; durationMs: number };
 
 export interface DeviceSymbol {
   id: string;

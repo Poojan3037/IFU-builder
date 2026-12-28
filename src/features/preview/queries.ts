@@ -29,12 +29,15 @@ export const getPreviewData = cache(async (documentId: string, userId: string): 
     }),
   ]);
 
-  const { content, structured } = readSections(rows, wizard.basicInfo.description);
+  const { content, structured } = readSections(rows, wizard.basicInfo.description, wizard.status);
+  const applicable = getApplicableSections(wizard.profile);
+  // A check that passed before Steps were converted doesn't cover them.
+  const awaitsReview = applicable.some((key) => content[key]?.needsReview === true);
   const { basicInfo } = wizard;
 
   return {
     status: wizard.status,
-    hasPassingCheck: latestRun !== null && !latestRun.isStale && latestRun.blockingCount === 0,
+    hasPassingCheck: !awaitsReview && latestRun !== null && !latestRun.isStale && latestRun.blockingCount === 0,
     source: {
       deviceName: basicInfo.deviceName,
       modelNumber: basicInfo.modelNumber,
@@ -54,7 +57,8 @@ export const getPreviewData = cache(async (documentId: string, userId: string): 
       importerPin: basicInfo.importerPin,
       customerCarePhone: basicInfo.customerCarePhone,
       customerCareEmail: basicInfo.customerCareEmail,
-      applicable: getApplicableSections(wizard.profile),
+      profile: wizard.profile,
+      applicable,
       content,
       structured,
     },

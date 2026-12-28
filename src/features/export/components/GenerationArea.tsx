@@ -12,7 +12,7 @@ import { ReadyPanel } from "./ReadyPanel";
 
 interface GenerationAreaProps {
   state: GenerationState;
-  onDownload: (fileName: string) => void;
+  onDownload: (exportId: string) => void;
   onGenerateAgain: () => void;
 }
 
@@ -46,7 +46,7 @@ export const GenerationArea = ({ state, onDownload, onGenerateAgain }: Generatio
         <ReadyPanel
           fileName={state.fileName}
           durationMs={state.durationMs}
-          onDownload={() => onDownload(state.fileName)}
+          onDownload={() => onDownload(state.exportId)}
           onGenerateAgain={onGenerateAgain}
         />
       </motion.div>

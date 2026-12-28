@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { runCheckAction, type RunCheckData } from "../actions";
+import { dismissIssueAction, runCheckAction, type RunCheckData } from "../actions";
 import { MIN_SCAN_DISPLAY_MS } from "../constants";
 import type { ComplianceIssue } from "../types";
 
@@ -49,29 +49,42 @@ export const useComplianceRun = (documentId: string) => {
   };
 };
 
-/** Dismissal of advisory issues with an optional reason (FR-CMP-07). Persisting dismissals is task 7.10 (Phase 2). */
-export const useAdvisoryDismissals = (issues: ComplianceIssue[]) => {
-  const [dismissed, setDismissed] = useState<Record<string, string>>({});
+/** Dismissal of advisory issues with an optional reason, persisted server-side for this version (FR-CMP-07). */
+export const useAdvisoryDismissals = (documentId: string, issues: ComplianceIssue[]) => {
+  // Local overrides on top of what the server returned; reset naturally when a re-run returns new issue ids.
+  const [dismissed, setDismissed] = useState<Record<string, true>>({});
   const [pendingId, setPendingId] = useState<string | null>(null);
 
-  const confirmDismiss = (reason: string) => {
+  const confirmDismiss = async (reason: string) => {
     if (!pendingId) return;
-    setDismissed((prev) => ({ ...prev, [pendingId]: reason }));
+    const issueId = pendingId;
     setPendingId(null);
-    toast.success("Advisory dismissed", { description: "It won't block export. Dismissals reset when you re-run the check." });
+    setDismissed((prev) => ({ ...prev, [issueId]: true }));
+    const result = await dismissIssueAction({ documentId, issueId, reason }).catch(() => null);
+    if (result?.success) {
+      toast.success("Advisory dismissed", { description: "It stays dismissed for this document version and is listed in the audit trail." });
+      return;
+    }
+    setDismissed((prev) => {
+      const next = { ...prev };
+      delete next[issueId];
+      return next;
+    });
+    toast.error(result?.error.message ?? "Couldn't reach the server. Check your connection and try again.");
   };
 
-  const visible = issues.filter((issue) => !(issue.id in dismissed));
+  const isDismissed = (issue: ComplianceIssue) => issue.dismissal !== undefined || issue.id in dismissed;
+  const visible = issues.filter((issue) => !isDismissed(issue));
   const blocking = visible.filter((issue) => issue.severity === "BLOCKING");
   const advisory = visible.filter((issue) => issue.severity === "ADVISORY");
 
   return {
     blocking,
     advisory,
-    dismissedCount: Object.keys(dismissed).length,
+    dismissedCount: issues.length - visible.length,
     pendingIssue: issues.find((issue) => issue.id === pendingId) ?? null,
     requestDismiss: setPendingId,
     cancelDismiss: () => setPendingId(null),
-    confirmDismiss,
+    confirmDismiss: (reason: string) => void confirmDismiss(reason),
   };
 };

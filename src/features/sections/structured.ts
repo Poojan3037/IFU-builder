@@ -24,49 +24,8 @@ export const getStructuredKeys = (kinds: SectionStructuredKind[] = []): (keyof S
 export const pickStructured = (values: StructuredValues, kinds: SectionStructuredKind[] = []): Partial<StructuredValues> =>
   Object.fromEntries(getStructuredKeys(kinds).map((key) => [key, values[key]]));
 
-const METHOD_PHRASES: Record<string, string> = {
-  EO: "ethylene oxide",
-  GAMMA: "gamma irradiation",
-  STEAM: "moist heat (steam)",
-  E_BEAM: "electron beam irradiation",
-};
-
 export const getSterilisationMethodLabel = (method: string): string =>
   STERILISATION_METHODS.find((m) => m.value === method)?.label ?? method;
-
-export interface StructuredText {
-  label: string;
-  text: string;
-}
-
-/** Structured values render into the IFU text automatically (FR-S3-05). */
-export const renderStructuredText = (kinds: SectionStructuredKind[] = [], values: StructuredValues): StructuredText[] => {
-  const blocks: StructuredText[] = [];
-
-  if (kinds.includes("sterilisation") && values.sterilisationMethod) {
-    const phrase = METHOD_PHRASES[values.sterilisationMethod];
-    blocks.push({ label: "Sterilisation method", text: phrase ? `Sterilised using ${phrase}.` : "Sterilised using a validated method." });
-  }
-
-  if (kinds.includes("storage")) {
-    const parts: string[] = [];
-    if (values.tempMin !== null && values.tempMax !== null) parts.push(`Store between ${values.tempMin} °C and ${values.tempMax} °C.`);
-    else if (values.tempMax !== null) parts.push(`Store at or below ${values.tempMax} °C.`);
-    else if (values.tempMin !== null) parts.push(`Store at or above ${values.tempMin} °C.`);
-    if (values.humidity !== null) parts.push(`Relative humidity not exceeding ${values.humidity}%.`);
-    if (values.lightSensitive) parts.push("Protect from light.");
-    if (parts.length > 0) blocks.push({ label: "Storage conditions", text: parts.join(" ") });
-  }
-
-  if (kinds.includes("shelfLife") && values.shelfLifeMonths !== null) {
-    blocks.push({
-      label: "Shelf life",
-      text: `${values.shelfLifeMonths} months from the date of manufacture. Do not use after the use-by date.`,
-    });
-  }
-
-  return blocks;
-};
 
 export type StructuredErrors = Partial<Record<keyof StructuredValues, string>>;
 

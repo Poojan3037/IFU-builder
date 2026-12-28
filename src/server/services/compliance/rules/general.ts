@@ -1,5 +1,6 @@
 import { SECTION_CATALOGUE, SECTION_ORDER } from "@/features/sections/catalogue";
 import { isHtmlEmpty } from "@/features/sections/text";
+import { isRichTextField } from "@/features/sections/types";
 
 import type { ComplianceRule } from "../types";
 import { fieldText, isApplicable } from "./helpers";
@@ -27,7 +28,9 @@ export const generalRules: ComplianceRule[] = SECTION_ORDER.flatMap((sectionKey)
     reference: "MDR 2017, Rule 44 [verify]",
   };
 
+  // Steps have their own rules (IN-PROC), so length only matters for prose.
   const meaningful = definition.fields
+    .filter(isRichTextField)
     .filter((field) => field.minLength >= NARRATIVE_MIN_CATALOGUE_LENGTH)
     .map<ComplianceRule>((field) => ({
       id: "IN-GEN-002",

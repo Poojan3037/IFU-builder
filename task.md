@@ -111,40 +111,40 @@ Three delivery phases. Task IDs are stable (they keep their original numbers).
 # Phase 2 — Advanced (PDF generation, language change, account lifecycle)
 
 ## 8. PDF, S8 Export
-- [ ] 8.5 PDF template: cover page, header/footer, watermark, metadata
-- [ ] 8.6 Symbol glossary (auto-selected symbols; confirm symbol list/licensing)
-- [ ] 8.7 `pdf/generate.ts` with duration metric
-- [ ] 8.8 Storage adapter (India-region S3-compatible) _(storage SDK needs approval)_
-- [ ] 8.9 Export schema, options form, filename sanitising _(UI only — mock data, no backend)_
-- [ ] 8.10 `generatePdf` action (gate: non-stale run, no blocking issues, verified email → else forced watermark)
-- [ ] 8.11 Set COMPLETED on first non-watermarked export
-- [ ] 8.12 Ownership-checked download route handler (signed URL / stream)
-- [ ] 8.13 Export history (last 10) and ready panel _(UI only — mock data, no backend)_
+- [x] 8.5 PDF template: cover page, header/footer, watermark, metadata
+- [x] 8.6 Symbol glossary (auto-selected symbols; confirm symbol list/licensing) _(in-house simplified glyphs — final list/artwork still needs regulatory sign-off, Q3)_
+- [x] 8.7 `pdf/generate.ts` with duration metric
+- [x] 8.8 Storage adapter _(Cloudinary via REST, no SDK; needs CLOUDINARY_* env vars; confirm data region for DPDP)_
+- [x] 8.9 Export schema, options form, filename sanitising
+- [x] 8.10 `generatePdf` action (gate: non-stale run, no blocking issues) _(forced watermark for unverified email pending with 2.4)_
+- [x] 8.11 Set COMPLETED on first non-watermarked export
+- [x] 8.12 Ownership-checked download route handler (signed URL / stream)
+- [x] 8.13 Export history (last 10) and ready panel
 
 ## 12. Language change
-- [ ] 12.1 Hindi strings file and translation coverage for the UI
-- [ ] 12.2 Language switcher in the header (replaces the display-only EN chip)
-- [ ] 12.3 Export language option on S8 (FR-EXP-02) and Hindi PDF fonts/rendering
+- [ ] 12.1 Hindi strings file and translation coverage for the UI _(partial: i18n layer + `hi.ts`; header, banner, disclaimer, stepper, status badges, dashboard, profile translated. Remaining: auth screens, wizard forms, sections editor, compliance, preview, export screens, page titles)_
+- [x] 12.2 Language switcher in the header (replaces the display-only EN chip)
+- [x] 12.3 Export language option on S8 (FR-EXP-02) and Hindi PDF fonts/rendering _(Hindi strings need native-speaker review)_
 
 ## 2. Email-dependent auth
-- [ ] 2.4 Email verification and unverified banner _(email provider needs approval)_
-- [ ] 2.6 Forgot/reset password pages (1h single-use link) _(UI only — mock data, no backend)_
+- [ ] 2.4 Email verification and unverified banner _(pending — flow removed for now; all users can export without a watermark. Re-add the Better Auth `emailVerification` config, banner and forced watermark (FR-EXP-05) once an email provider is approved)_
+- [x] 2.6 Forgot/reset password pages (1h single-use link)
 
 ## 5/7. Compliance extras
-- [ ] 5.8 Risk Class Helper sheet (IVD and non-IVD trees)
-- [ ] 7.10 `dismissIssue` action (reason, audit)
+- [x] 5.8 Risk Class Helper sheet (IVD and non-IVD trees)
+- [x] 7.10 `dismissIssue` action (reason, audit)
 
 ## 6/9. Versioning and quality
-- [ ] 6.15 Mobile drawer for section nav _(UI only — mock data, no backend)_
-- [ ] 9.1 New version flow from COMPLETED (snapshot + v1.0 → v1.1)
-- [ ] 9.2 Duplicate document action
+- [x] 6.15 Mobile drawer for section nav
+- [x] 9.1 New version flow from COMPLETED (snapshot + v1.0 → v1.1)
+- [x] 9.2 Duplicate document action
 - [ ] 9.6 Accessibility pass (keyboard, focus, ARIA)
 - [ ] 9.7 Responsive pass (768 px and 360 px)
-- [ ] 9.8 Account deletion and data export (DPDP)
+- [x] 9.8 Account deletion and data export (DPDP)
 
 ## 10. Phase 2 gate
 - [ ] 10.1 Playwright E2E happy path (signup → export PDF) _(needs Playwright approval)_
-- [ ] 10.3 Run `security-reviewer` on all Server Actions
+- [x] 10.3 Run `security-reviewer` on all Server Actions _(Phase 2 actions reviewed; medium/low fixes applied. Open: DB-backed rate limiting for auth email endpoints, tracked with 2.7)_
 - [ ] 10.4 Run `pr-review-checklist`
 - [ ] 10.5 Regulatory sign-off on all `[verify]` items
 

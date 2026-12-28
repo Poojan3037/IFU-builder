@@ -1,16 +1,18 @@
-import { LICENCE_TYPE_META } from "@/features/ifu-wizard/constants";
-import type { LicenceType, ManufacturerType, SectionKey } from "@/features/ifu-wizard/types";
+import type { DeviceProfile, LicenceType, ManufacturerType, SectionKey } from "@/features/ifu-wizard/types";
 import { SECTION_CATALOGUE } from "@/features/sections/catalogue";
 import type { StructuredValues } from "@/features/sections/schema";
-import { renderStructuredText } from "@/features/sections/structured";
+import { isStepEmpty, type Procedure } from "@/features/sections/procedures";
 import type { SectionContentMap } from "@/features/sections/stored";
 import { htmlToPlainText, isHtmlEmpty, textToHtml } from "@/features/sections/text";
+import { isProcedureField, type SectionStructuredKind } from "@/features/sections/types";
 import { formatDate } from "@/lib/dates";
 
 import { BLOCK_WEIGHT, HEADING_WEIGHT, PAGE_CAPACITY } from "./constants";
-import type { PreviewBlock, PreviewMeta, PreviewPage, PreviewSection } from "./types";
+import { type DocumentLocale, type DocumentStrings, getDocumentStrings } from "./document-strings";
+import { getStepWeight, NAME_WEIGHT } from "./step-weight";
+import type { PreviewBlock, PreviewMeta, PreviewPage, PreviewSection, ProcedureBlock, RichTextBlock } from "./types";
 
-/** Everything the document template needs. The PDF template (Phase 2) consumes the same shape. */
+/** Everything the document template needs. The preview and the PDF template consume the same shape. */
 export interface DocumentSource {
   deviceName: string;
   modelNumber: string;
@@ -30,6 +32,7 @@ export interface DocumentSource {
   importerPin: string;
   customerCarePhone: string;
   customerCareEmail: string;
+  profile: DeviceProfile;
   applicable: SectionKey[];
   content: SectionContentMap;
   structured: StructuredValues;
@@ -37,50 +40,96 @@ export interface DocumentSource {
 
 const joinAddress = (...parts: string[]) => parts.filter(Boolean).join(", ");
 
-const manufacturerBlocks = (doc: DocumentSource): PreviewBlock[] => {
-  const state = [doc.manufacturerState, doc.manufacturerPin].filter(Boolean).join(" ");
+export const formatManufacturerAddress = (doc: DocumentSource) =>
+  joinAddress(doc.manufacturerAddress, [doc.manufacturerState, doc.manufacturerPin].filter(Boolean).join(" "), doc.manufacturerCountry);
+
+export const formatImporterAddress = (doc: DocumentSource) =>
+  joinAddress(doc.importerAddress, [doc.importerState, doc.importerPin].filter(Boolean).join(" "), "India");
+
+const textBlock = (label: string, text: string): RichTextBlock => ({ kind: "richText", label, html: textToHtml(text) });
+
+const manufacturerBlocks = (doc: DocumentSource, strings: DocumentStrings): PreviewBlock[] => {
   const blocks: PreviewBlock[] = [
-    { label: "Manufacturer", text: `${doc.manufacturerName}\n${joinAddress(doc.manufacturerAddress, state, doc.manufacturerCountry)}` },
-    { label: LICENCE_TYPE_META[doc.licenceType].numberLabel, text: doc.licenceNumber || "—" },
-    { label: "Customer care", text: [doc.customerCarePhone, doc.customerCareEmail].filter(Boolean).join(" · ") },
-  ].map(({ label, text }) => ({ label, html: textToHtml(text) }));
+    { label: strings.manufacturer, text: `${doc.manufacturerName}\n${formatManufacturerAddress(doc)}` },
+    { label: strings.licenceNumberLabels[doc.licenceType], text: doc.licenceNumber || "—" },
+    { label: strings.customerCare, text: [doc.customerCarePhone, doc.customerCareEmail].filter(Boolean).join(" · ") },
+  ].map(({ label, text }) => textBlock(label, text));
 
   if (doc.manufacturerType === "IMPORTER") {
-    const importerState = [doc.importerState, doc.importerPin].filter(Boolean).join(" ");
-    blocks.splice(1, 0, {
-      label: "Importer",
-      html: textToHtml(`${doc.importerName}\n${joinAddress(doc.importerAddress, importerState, "India")}`),
-    });
+    blocks.splice(1, 0, textBlock(strings.importer, `${doc.importerName}\n${formatImporterAddress(doc)}`));
   }
   return blocks;
 };
 
-const sectionBlocks = (doc: DocumentSource, key: SectionKey): PreviewBlock[] => {
-  if (key === "manufacturer_licence") return manufacturerBlocks(doc);
+/** Structured values render into the IFU text automatically (FR-S3-05), in the document's language. */
+const structuredBlocks = (kinds: SectionStructuredKind[] = [], values: StructuredValues, strings: DocumentStrings): PreviewBlock[] => {
+  const s = strings.structured;
+  const blocks: { label: string; text: string }[] = [];
+
+  if (kinds.includes("sterilisation") && values.sterilisationMethod) {
+    const phrase = s.methodPhrases[values.sterilisationMethod];
+    blocks.push({ label: s.sterilisationMethodLabel, text: phrase ? s.sterilisedUsing(phrase) : s.validatedMethod });
+  }
+
+  if (kinds.includes("storage")) {
+    const parts: string[] = [];
+    if (values.tempMin !== null && values.tempMax !== null) parts.push(s.storeBetween(values.tempMin, values.tempMax));
+    else if (values.tempMax !== null) parts.push(s.storeAtOrBelow(values.tempMax));
+    else if (values.tempMin !== null) parts.push(s.storeAtOrAbove(values.tempMin));
+    if (values.humidity !== null) parts.push(s.humidity(values.humidity));
+    if (values.lightSensitive) parts.push(s.protectFromLight);
+    if (parts.length > 0) blocks.push({ label: s.storageLabel, text: parts.join(" ") });
+  }
+
+  if (kinds.includes("shelfLife") && values.shelfLifeMonths !== null) {
+    blocks.push({ label: s.shelfLifeLabel, text: s.shelfLife(values.shelfLifeMonths) });
+  }
+
+  return blocks.map(({ label, text }) => textBlock(label, text));
+};
+
+/** One block per Procedure; only the first carries the field's label. */
+const procedureBlocks = (label: string, procedures: Procedure[], strings: DocumentStrings): ProcedureBlock[] =>
+  procedures
+    .map((procedure) => ({ name: procedure.name.trim(), steps: procedure.steps.filter((step) => !isStepEmpty(step)) }))
+    .filter((procedure) => procedure.steps.length > 0)
+    .map(({ name, steps }, index) => ({
+      kind: "procedure",
+      label: index === 0 ? label : "",
+      name,
+      steps: steps.map((step, stepIndex) => ({ ...step, number: stepIndex + 1 })),
+      stepLabels: strings.procedure,
+    }));
+
+const sectionBlocks = (doc: DocumentSource, key: SectionKey, strings: DocumentStrings): PreviewBlock[] => {
+  if (key === "manufacturer_licence") return manufacturerBlocks(doc, strings);
   const definition = SECTION_CATALOGUE[key];
-  const structured = renderStructuredText(definition.structured, doc.structured).map(({ label, text }) => ({
-    label,
-    html: textToHtml(text),
-  }));
-  const written = definition.fields
-    .map((field) => ({ label: field.label, html: doc.content[key]?.fields[field.key] ?? "" }))
-    .filter((block) => !isHtmlEmpty(block.html));
-  return [...structured, ...written];
+  const content = doc.content[key];
+  const written = definition.fields.flatMap<PreviewBlock>((field) => {
+    const label = strings.fieldLabels[`${key}.${field.key}`] ?? field.label;
+    const html = content?.fields[field.key] ?? "";
+    // A procedure field holds rich text only in a Released Version from before Steps existed (ADR-0001).
+    if (isProcedureField(field) && isHtmlEmpty(html)) return procedureBlocks(label, content?.procedures[field.key] ?? [], strings);
+    return isHtmlEmpty(html) ? [] : [{ kind: "richText", label, html }];
+  });
+  return [...structuredBlocks(definition.structured, doc.structured, strings), ...written];
 };
 
 /** Same section order and numbering the PDF template uses (FR-PRV-01). */
-export const buildPreviewSections = (doc: DocumentSource): PreviewSection[] =>
-  doc.applicable.map((key, index) => ({
+export const buildPreviewSections = (doc: DocumentSource, locale: DocumentLocale = "en"): PreviewSection[] => {
+  const strings = getDocumentStrings(locale);
+  return doc.applicable.map((key, index) => ({
     number: index + 1,
     key,
-    title: SECTION_CATALOGUE[key].title,
-    blocks: sectionBlocks(doc, key),
+    title: strings.sectionTitles[key],
+    blocks: sectionBlocks(doc, key, strings),
   }));
+};
 
 /** Sanitised content only has top-level paragraphs and lists, so those are the natural split points. */
 const TOP_LEVEL_ELEMENTS = /<(p|ul|ol)>[\s\S]*?<\/\1>/g;
 
-const splitBlock = (block: PreviewBlock, maxWeight: number): PreviewBlock[] => {
+const splitRichText = (block: RichTextBlock, maxWeight: number): RichTextBlock[] => {
   if (htmlToPlainText(block.html).length <= maxWeight) return [block];
   const elements = block.html.match(TOP_LEVEL_ELEMENTS) ?? [block.html];
   const chunks: string[] = [];
@@ -93,7 +142,32 @@ const splitBlock = (block: PreviewBlock, maxWeight: number): PreviewBlock[] => {
     current += element;
   }
   if (current !== "") chunks.push(current);
-  return chunks.map((html, index) => ({ label: index === 0 ? block.label : "", html }));
+  return chunks.map((html, index) => ({ ...block, label: index === 0 ? block.label : "", html }));
+};
+
+/** One block per Step, so pages can break between Steps but never inside one. `joinSteps` merges them again. */
+const splitProcedure = (block: ProcedureBlock): ProcedureBlock[] =>
+  block.steps.map((step, index) => ({ ...block, label: index === 0 ? block.label : "", name: index === 0 ? block.name : "", steps: [step] }));
+
+const splitBlock = (block: PreviewBlock, maxWeight: number): PreviewBlock[] =>
+  block.kind === "procedure" ? splitProcedure(block) : splitRichText(block, maxWeight);
+
+const getBlockWeight = (block: PreviewBlock): number => {
+  if (block.kind === "richText") return htmlToPlainText(block.html).length + BLOCK_WEIGHT;
+  const steps = block.steps.reduce((total, step) => total + getStepWeight(step), 0);
+  return steps + (block.label ? BLOCK_WEIGHT : 0) + (block.name ? NAME_WEIGHT : 0);
+};
+
+/** Puts a page's Steps of the same Procedure back into one list. */
+const joinSteps = (blocks: PreviewBlock[]): PreviewBlock[] => {
+  const joined: PreviewBlock[] = [];
+  for (const block of blocks) {
+    const previous = joined.at(-1);
+    const continues = block.kind === "procedure" && previous?.kind === "procedure" && block.steps[0].number > 1;
+    if (continues) joined[joined.length - 1] = { ...previous, steps: [...previous.steps, ...block.steps] };
+    else joined.push(block);
+  }
+  return joined;
 };
 
 /**
@@ -114,7 +188,7 @@ export const paginate = (sections: PreviewSection[]): PreviewPage[] => {
     let fragment: PreviewSection | null = null;
     let hasPlacedBlock = false;
     const place = (block: PreviewBlock) => {
-      const weight = htmlToPlainText(block.html).length + BLOCK_WEIGHT;
+      const weight = getBlockWeight(block);
       const headingCost = fragment ? 0 : HEADING_WEIGHT;
       if (used > 0 && used + weight + headingCost > capacityOf(current())) {
         startPage();
@@ -139,7 +213,7 @@ export const paginate = (sections: PreviewSection[]): PreviewPage[] => {
     }
     for (const block of section.blocks.flatMap((b) => splitBlock(b, PAGE_CAPACITY.rest - HEADING_WEIGHT - BLOCK_WEIGHT))) place(block);
   }
-  return pages;
+  return pages.map((page) => ({ ...page, sections: page.sections.map((item) => ({ ...item, blocks: joinSteps(item.blocks) })) }));
 };
 
 export const buildPreviewMeta = (doc: DocumentSource): PreviewMeta => ({

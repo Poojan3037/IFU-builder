@@ -5,6 +5,7 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 import { createDocumentAction } from "../actions";
 
@@ -13,7 +14,8 @@ interface CreateIfuButtonProps {
   className?: string;
 }
 
-export const CreateIfuButton = ({ label = "Create New IFU", className }: CreateIfuButtonProps) => {
+export const CreateIfuButton = ({ label, className }: CreateIfuButtonProps) => {
+  const t = useT();
   const [pending, startTransition] = useTransition();
 
   const onClick = () =>
@@ -25,7 +27,7 @@ export const CreateIfuButton = ({ label = "Create New IFU", className }: CreateI
 
   return (
     <Button onClick={onClick} disabled={pending} className={className}>
-      {pending ? <Loader2 aria-hidden className="animate-spin" /> : <Plus aria-hidden />} {label}
+      {pending ? <Loader2 aria-hidden className="animate-spin" /> : <Plus aria-hidden />} {label ?? t("dashboard.create")}
     </Button>
   );
 };

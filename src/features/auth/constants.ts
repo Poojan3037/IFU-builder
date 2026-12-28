@@ -17,8 +17,3 @@ export const AUTH_FEATURES: { title: string; description: string; icon: LucideIc
     icon: FileCheck2,
   },
 ];
-
-/** Static build only: simulated network latency for form submits. */
-export const FAKE_LATENCY_MS = 1200;
-
-export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));

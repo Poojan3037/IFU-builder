@@ -1,4 +1,4 @@
-import type { DashboardDocument, RiskFilter, StatusFilter } from "../types";
+import type { DashboardDocument, RowActionHandlers, RiskFilter, StatusFilter } from "../types";
 import { DocumentsCardList } from "./DocumentsCardList";
 import { DocumentsPagination } from "./DocumentsPagination";
 import { DocumentsTable } from "./DocumentsTable";
@@ -22,7 +22,7 @@ interface DocumentsPresentationProps {
   onRiskChange: (value: string) => void;
   onPageChange: (page: number) => void;
   onClearFilters: () => void;
-  onDelete: (doc: DashboardDocument) => void;
+  rowActions: RowActionHandlers;
 }
 
 export const DocumentsPresentation = ({
@@ -42,7 +42,7 @@ export const DocumentsPresentation = ({
   onRiskChange,
   onPageChange,
   onClearFilters,
-  onDelete,
+  rowActions,
 }: DocumentsPresentationProps) => (
   <section aria-labelledby="documents-heading" aria-busy={isPending} className="overflow-hidden rounded-2xl border bg-card shadow-sm transition-opacity aria-busy:opacity-60">
     <h2 id="documents-heading" className="sr-only">
@@ -65,8 +65,8 @@ export const DocumentsPresentation = ({
       <NoResults onClearFilters={onClearFilters} />
     ) : (
       <>
-        <DocumentsTable documents={documents} now={now} onDelete={onDelete} />
-        <DocumentsCardList documents={documents} now={now} onDelete={onDelete} />
+        <DocumentsTable documents={documents} now={now} rowActions={rowActions} />
+        <DocumentsCardList documents={documents} now={now} rowActions={rowActions} />
         <DocumentsPagination
           page={page}
           pageCount={pageCount}

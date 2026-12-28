@@ -21,6 +21,8 @@ const CompliancePage = async ({ params }: PageProps<"/ifu/[id]/compliance">) => 
   });
 
   // WF-01: the check needs Steps 1 and 2 to be valid.
+  // WF-05: an exported version is read-only; editing starts with "New version" from the preview or dashboard.
+  if (doc.status === "COMPLETED") redirect(`/ifu/${id}/preview`);
   if (!doc.basicInfoValid) redirect(`/ifu/${id}/basic-info`);
   const { category, riskClass } = doc.profile;
   if (!doc.categoryRiskValid || !category || !riskClass) redirect(`/ifu/${id}/category-risk`);

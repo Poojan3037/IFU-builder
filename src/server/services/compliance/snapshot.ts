@@ -2,6 +2,7 @@ import "server-only";
 
 import { getApplicableSections } from "@/features/ifu-wizard/rules/applicability";
 import type { DeviceProfile, SectionKey } from "@/features/ifu-wizard/types";
+import { proceduresToText } from "@/features/sections/procedures";
 import { readSections } from "@/features/sections/stored";
 import { htmlToPlainText } from "@/features/sections/text";
 import { prisma } from "@/lib/prisma";
@@ -37,7 +38,7 @@ const SNAPSHOT_SELECT = {
 export const loadComplianceSnapshot = async (documentId: string, userId: string) => {
   const doc = await getOwnedDocumentOrThrow(documentId, userId, SNAPSHOT_SELECT);
   const rows = await prisma.ifuSection.findMany({ where: { documentId }, select: { key: true, fields: true, isComplete: true } });
-  const { content, structured } = readSections(rows, doc.description);
+  const { content, structured } = readSections(rows, doc.description, doc.status);
 
   const profile: DeviceProfile = {
     category: doc.category,
@@ -56,7 +57,11 @@ export const loadComplianceSnapshot = async (documentId: string, userId: string)
     if (!section) continue;
     sections[key] = {
       isComplete: section.isComplete,
-      fields: Object.fromEntries(Object.entries(section.fields).map(([field, html]) => [field, htmlToPlainText(html)])),
+      procedures: section.procedures,
+      fields: {
+        ...Object.fromEntries(Object.entries(section.fields).map(([field, html]) => [field, htmlToPlainText(html)])),
+        ...Object.fromEntries(Object.entries(section.procedures).map(([field, procedures]) => [field, proceduresToText(procedures)])),
+      },
     };
   }
 

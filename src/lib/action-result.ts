@@ -1,6 +1,6 @@
 import type { ZodError } from "zod";
 
-export type ErrorCode = "UNAUTHENTICATED" | "NOT_FOUND" | "VALIDATION" | "RATE_LIMITED" | "INTERNAL";
+export type ErrorCode = "UNAUTHENTICATED" | "NOT_FOUND" | "VALIDATION" | "RATE_LIMITED" | "LOCKED" | "INTERNAL";
 
 export interface ActionError {
   code: ErrorCode;

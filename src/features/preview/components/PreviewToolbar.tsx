@@ -6,12 +6,15 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 
+import type { ReactNode } from "react";
+
 import type { PreviewMode, PreviewViewMode } from "../types";
 import { ViewModeToggle } from "./ViewModeToggle";
 
 interface PreviewToolbarProps {
   documentId: string;
   mode: PreviewMode;
+  viewActions: ReactNode;
   viewMode: PreviewViewMode;
   onViewModeChange: (value: PreviewViewMode) => void;
   activePage: number;
@@ -27,6 +30,7 @@ interface PreviewToolbarProps {
 export const PreviewToolbar = ({
   documentId,
   mode,
+  viewActions,
   viewMode,
   onViewModeChange,
   activePage,
@@ -80,11 +84,14 @@ export const PreviewToolbar = ({
         </p>
       </div>
 
-      <Button asChild size="sm" className="h-8 px-3.5 shadow-md shadow-primary/20">
-        <Link href={`/ifu/${documentId}/export`}>
-          <Download /> {mode === "view" ? "Export" : "Export as PDF"}
-        </Link>
-      </Button>
+      <div className="flex items-center gap-2">
+        {viewActions}
+        <Button asChild size="sm" className="h-8 px-3.5 shadow-md shadow-primary/20">
+          <Link href={`/ifu/${documentId}/export`}>
+            <Download /> {mode === "view" ? "Export" : "Export as PDF"}
+          </Link>
+        </Button>
+      </div>
     </div>
   </div>
 );

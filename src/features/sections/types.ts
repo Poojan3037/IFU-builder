@@ -2,12 +2,28 @@ import type { LicenceType, ManufacturerType, SectionKey } from "@/features/ifu-w
 
 export type SectionStructuredKind = "storage" | "sterilisation" | "shelfLife";
 
-export interface SectionFieldDef {
+interface BaseFieldDef {
   key: string;
   label: string;
   placeholder: string;
+}
+
+export interface RichTextFieldDef extends BaseFieldDef {
+  kind?: "richText";
   minLength: number;
 }
+
+/** A field written as Procedures made of Steps instead of rich text. */
+export interface ProcedureFieldDef extends BaseFieldDef {
+  kind: "procedure";
+  /** Several named Procedures are allowed; otherwise the field holds exactly one. */
+  multiple: boolean;
+}
+
+export type SectionFieldDef = RichTextFieldDef | ProcedureFieldDef;
+
+export const isProcedureField = (field: SectionFieldDef): field is ProcedureFieldDef => field.kind === "procedure";
+export const isRichTextField = (field: SectionFieldDef): field is RichTextFieldDef => field.kind !== "procedure";
 
 export interface SectionDef {
   key: SectionKey;
